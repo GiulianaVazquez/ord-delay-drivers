@@ -1,0 +1,28 @@
+#Checks on raw_delay_cause before building views.
+#Expect: 650 rows, 45 months, United and American with 45 rows each.
+
+#1. Row count and date range
+SELECT
+  COUNT(*) AS num_rows,
+  MIN(year * 100 + month) AS first_month,
+  MAX(year * 100 + month) AS last_month,
+  COUNT(DISTINCT year * 100 + month) AS num_months
+FROM ord_delays.raw_delay_cause;
+
+#2. Months per carrier
+SELECT carrier, carrier_name, COUNT(*) AS num_months
+FROM ord_delays.raw_delay_cause
+GROUP BY carrier, carrier_name
+ORDER BY num_months DESC;
+
+#3. Duplicates: each carrier should appear once per month
+SELECT carrier, year, month, COUNT(*) AS n
+FROM ord_delays.raw_delay_cause
+GROUP BY carrier, year, month
+HAVING COUNT(*) > 1;
+
+#4. Cause minutes add up to total delay minutes (small gaps are BTS rounding)
+SELECT
+  MAX(ABS(carrier_delay + weather_delay + nas_delay + security_delay + late_aircraft_delay - arr_delay)) AS max_minutes_gap,
+  MAX(ABS(carrier_ct + weather_ct + nas_ct + security_ct + late_aircraft_ct - arr_del15)) AS max_count_gap
+FROM ord_delays.raw_delay_cause;
