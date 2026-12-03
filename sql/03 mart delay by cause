@@ -1,0 +1,28 @@
+#Mart view: one row per airline, month, and delay cause (long format for Tableau and Excel).
+ 
+CREATE OR REPLACE VIEW ord_delays.mart_delay_by_cause AS
+SELECT
+  year,
+  month,
+  year_month,
+  airline,
+  arr_flights,
+  cause,
+  delay_minutes
+FROM ord_delays.stg_delay_cause
+UNPIVOT (delay_minutes FOR cause IN (
+  carrier_delay AS 'Carrier',
+  weather_delay AS 'Weather',
+  nas_delay AS 'NAS',
+  security_delay AS 'Security',
+  late_aircraft_delay AS 'Late aircraft'
+));
+ 
+#Check: expect 450 rows (90 airline-months x 5 causes)
+SELECT COUNT(*) AS num_rows FROM ord_delays.mart_delay_by_cause;
+ 
+#Check: cause minutes match the staging totals
+SELECT
+  (SELECT SUM(delay_minutes) FROM ord_delays.mart_delay_by_cause) AS mart_minutes,
+  (SELECT SUM(carrier_delay + weather_delay + nas_delay + security_delay + late_aircraft_delay)
+   FROM ord_delays.stg_delay_cause) AS stg_minutes;
