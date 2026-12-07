@@ -63,13 +63,26 @@ Tableau: stacked bars of delay minutes per flight by month and cause, United and
 
 PowerPoint: one-slide summary with the headline, chart, three key numbers, and a recommendation: focus reliability work on NAS-linked delays, and use flight-level data to find which hours and days they cluster in, starting with July and November.
 
+## Step 7: Snowflake
+
+Rebuilt the pipeline in Snowflake to check that it runs the same way on a second cloud warehouse. Database PORTFOLIO, schema OHARE. Loaded the same BTS CSV through Snowsight as ORD_DELAYS (650 rows).
+
+Converted the four SQL files to Snowflake (sql/snowflake/). Changes: -- comments instead of #, full table names, and UNPIVOT cause labels mapped with a CASE.
+
+Results matched BigQuery exactly:
+
+- `01_checks`: 650 rows, 202301 to 202609, 45 months, no duplicates, largest gaps 240 minutes and 1 count.
+- `02_stg_delay_cause`: 90 rows (45 per airline).
+- `03_mart_delay_by_cause`: 450 rows. Cause minutes match staging (10,356,258).
+- `04_findings`: United 79.1% vs American 75.5% on-time, NAS 29.0% vs 16.8%, United 77.8% to 71.7% in 2026.
+
 ## AI use
 
 Built with Claude as an AI assistant.
 
-**Claude drafted:** the BigQuery SQL, the Excel workbook, and the PowerPoint slide.
+**Claude drafted:** the BigQuery SQL, the Snowflake conversion, the Excel workbook, and the PowerPoint slide.
 
-**I did:** chose the questions, benchmark, and window, downloaded the data, ran every query in BigQuery, built the Tableau chart and the Excel PivotTable, and validated every output.
+**I did:** chose the questions, benchmark, and window, downloaded the data, .ran every query in BigQuery, loaded the data and reran every query in Snowflake, built the Tableau chart and the Excel PivotTable, and validated every output.
 
 **How outputs were validated:**
 - Every SQL check returned the expected value (row counts, duplicates, minute and count totals).
@@ -77,11 +90,13 @@ Built with Claude as an AI assistant.
 - My PivotTable matched the Excel formulas and the data.
 - Tableau matched the Excel Seasonal sheet.
 - Outside check: United at ORD, September 2026, shows 68.85% on-time on the BTS website, exactly matching my SQL.
+- Snowflake matched BigQuery on every check and finding.
 
 **Corrections made along the way:**
 - An earlier plan proposed breaking delays down by route. The data turned out to be airport-level only, so route was dropped before building.
 - My first PivotTable included 2026, so January to September had 4 years and October to December had 3. Filtered it to 2023 to 2025 to match the rest of the analysis.
 - The slide title first said NAS "drove" the 2026 decline. Changed to "accounts for most of," since the data shows the link, not the cause.
+- A first quick comparison in Snowflake used all 45 months and counted only delayed flights as late, giving American 76.3% on-time. Rerunning the original views with the 2023 to 2025 window and the BTS definition matched BigQuery exactly.
 
 ## Limits
 
