@@ -1,0 +1,45 @@
+--Snowflake version of the BigQuery pipeline. All checks and findings match BigQuery.
+
+--Findings. Main window: full years 2023 to 2025. Latest trend: Jan to Sep 2026 vs Jan to Sep 2025.
+
+--1. On-time rate and delay minutes per flight (BTS definition: cancelled and diverted flights are not on time)
+SELECT
+  airline,
+  SUM(arr_flights) AS flights,
+  ROUND(SUM(arr_flights - arr_del15 - arr_cancelled - arr_diverted) / SUM(arr_flights) * 100, 1) AS on_time_pct,
+  ROUND(SUM(arr_delay) / SUM(arr_flights), 1) AS delay_min_per_flight
+FROM PORTFOLIO.OHARE.STG_DELAY_CAUSE
+WHERE year BETWEEN 2023 AND 2025
+GROUP BY airline;
+
+--2. Share of delay minutes by cause
+SELECT
+  airline,
+  cause,
+  ROUND(SUM(delay_minutes) / SUM(SUM(delay_minutes)) OVER (PARTITION BY airline) * 100, 1) AS pct_of_delay_minutes
+FROM PORTFOLIO.OHARE.MART_DELAY_BY_CAUSE
+WHERE year BETWEEN 2023 AND 2025
+GROUP BY airline, cause
+ORDER BY airline, pct_of_delay_minutes DESC;
+
+--3. Delay minutes per flight by calendar month and cause (seasonal pattern)
+SELECT
+  airline,
+  month,
+  cause,
+  ROUND(SUM(delay_minutes) / SUM(arr_flights), 1) AS delay_min_per_flight
+FROM PORTFOLIO.OHARE.MART_DELAY_BY_CAUSE
+WHERE year BETWEEN 2023 AND 2025
+GROUP BY airline, month, cause
+ORDER BY airline, month, cause;
+
+--4. Latest trend: Jan to Sep 2026 vs Jan to Sep 2025
+SELECT
+  airline,
+  year,
+  ROUND(SUM(arr_flights - arr_del15 - arr_cancelled - arr_diverted) / SUM(arr_flights) * 100, 1) AS on_time_pct,
+  ROUND(SUM(arr_delay) / SUM(arr_flights), 1) AS delay_min_per_flight
+FROM PORTFOLIO.OHARE.STG_DELAY_CAUSE
+WHERE year IN (2025, 2026) AND month <= 9
+GROUP BY airline, year
+ORDER BY airline, year;
