@@ -1,0 +1,29 @@
+--Snowflake version of the BigQuery pipeline. All checks and findings match BigQuery.
+
+--Staging view: United and American network rows only.
+--"Network" includes regional partners, so regional rows (SkyWest, Envoy, etc.) are left out to avoid double counting.
+
+CREATE OR REPLACE VIEW PORTFOLIO.OHARE.STG_DELAY_CAUSE AS
+SELECT
+  year,
+  month,
+  year * 100 + month AS year_month,
+  carrier,
+  CASE carrier WHEN 'UA' THEN 'United' WHEN 'AA' THEN 'American' END AS airline,
+  arr_flights,
+  arr_del15,
+  arr_cancelled,
+  arr_diverted,
+  arr_delay,
+  carrier_delay,
+  weather_delay,
+  nas_delay,
+  security_delay,
+  late_aircraft_delay
+FROM PORTFOLIO.OHARE.ORD_DELAYS
+WHERE carrier IN ('UA', 'AA');
+
+--Check: expect 90 rows (2 airlines x 45 months)
+SELECT airline, COUNT(*) AS num_months
+FROM PORTFOLIO.OHARE.STG_DELAY_CAUSE
+GROUP BY airline;
