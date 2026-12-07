@@ -2,11 +2,11 @@
 
 What drives United's arrival delays at Chicago O'Hare, and when? A reliability analysis of public BTS on-time data, comparing United with American at the same airport.
 
-**Tools:** BigQuery SQL, Excel, Tableau, PowerPoint
+**Tools:** BigQuery SQL, Snowflake SQL, Excel, Tableau, PowerPoint
 
 **Chart:** [Tableau Public](https://public.tableau.com/app/profile/giuliana.vazquez/viz/ORD_Delay_Drivers/Delaycausesbymonth)
 
-**Built with Claude as an AI assistant.** Every output was validated against BigQuery, Excel, and the BTS website. See the AI use section of the [decision log](docs/decision_log.md).
+**Built with Claude as an AI assistant.** Every output was validated against BigQuery, Excel, and the BTS website, and the full pipeline was rebuilt in Snowflake with every check and finding matching BigQuery.  See the AI use section of the [decision log](docs/decision_log.md).
 
 ## Key findings
 
@@ -26,6 +26,7 @@ BTS Airline On-Time Statistics and Delay Causes, monthly by airline at ORD, Janu
 | Folder | What's in it |
 |---|---|
 | `sql/` | BigQuery checks, staging view, mart view, and findings |
+| `sql/snowflake/` | Snowflake version of the same four files, with matching results |
 | `excel/` | Workbook with Summary, Seasonal chart, Pivot, and Reconciliation |
 | `docs/` | Decision log and one-slide PowerPoint summary |
 
