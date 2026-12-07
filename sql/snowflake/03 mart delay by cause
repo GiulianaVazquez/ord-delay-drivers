@@ -1,0 +1,36 @@
+--Snowflake version of the BigQuery pipeline. All checks and findings match BigQuery.
+
+--Mart view: one row per airline, month, and delay cause (long format for Tableau and Excel).
+
+CREATE OR REPLACE VIEW PORTFOLIO.OHARE.MART_DELAY_BY_CAUSE AS
+SELECT
+  year,
+  month,
+  year_month,
+  airline,
+  arr_flights,
+  CASE cause
+    WHEN 'CARRIER_DELAY' THEN 'Carrier'
+    WHEN 'WEATHER_DELAY' THEN 'Weather'
+    WHEN 'NAS_DELAY' THEN 'NAS'
+    WHEN 'SECURITY_DELAY' THEN 'Security'
+    WHEN 'LATE_AIRCRAFT_DELAY' THEN 'Late aircraft'
+  END AS cause,
+  delay_minutes
+FROM PORTFOLIO.OHARE.STG_DELAY_CAUSE
+UNPIVOT (delay_minutes FOR cause IN (
+  carrier_delay,
+  weather_delay,
+  nas_delay,
+  security_delay,
+  late_aircraft_delay
+));
+
+--Check: expect 450 rows (90 airline-months x 5 causes)
+SELECT COUNT(*) AS num_rows FROM PORTFOLIO.OHARE.MART_DELAY_BY_CAUSE;
+
+--Check: cause minutes match the staging totals
+SELECT
+  (SELECT SUM(delay_minutes) FROM PORTFOLIO.OHARE.MART_DELAY_BY_CAUSE) AS mart_minutes,
+  (SELECT SUM(carrier_delay + weather_delay + nas_delay + security_delay + late_aircraft_delay)
+   FROM PORTFOLIO.OHARE.STG_DELAY_CAUSE) AS stg_minutes;
